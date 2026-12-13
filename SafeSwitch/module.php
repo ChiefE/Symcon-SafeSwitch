@@ -72,7 +72,25 @@ class SafeSwitch extends IPSModule
         if ($id <= 0) return;
         $visible = $this->LockEnabled() && $this->IsDeviceOn();
         if (!$visible) $this->ExpireRelease();
-        if (IPS_GetObject($id)['ObjectIsHidden'] !== !$visible) IPS_SetHidden($id, !$visible);
+        $hidden = !$visible;
+        $ids = [$id];
+        foreach (IPS_GetLinkList() as $linkID) {
+            if (IPS_LinkExists($linkID) && IPS_GetLink($linkID)['TargetID'] == $id) {
+                $ids[] = $linkID;
+            }
+        }
+        foreach ($ids as $objectID) {
+            if (!IPS_ObjectExists($objectID)) continue;
+            $before = (bool) IPS_GetObject($objectID)['ObjectIsHidden'];
+            if ($before !== $hidden) {
+                IPS_SetHidden($objectID, $hidden);
+            }
+            $after = (bool) IPS_GetObject($objectID)['ObjectIsHidden'];
+            $this->SendDebug('UnlockVisibility', sprintf(
+                'Object %d: before=%d, requested=%d, after=%d',
+                $objectID, $before, $hidden, $after
+            ), 0);
+        }
     }
     public function RequestAction($Ident, $Value)
     {

@@ -1,10 +1,12 @@
 {
-  "id": "{B48394D1-9C3E-4C5A-A16D-7F280BD28911}",
-  "author": "SafeSwitch",
-  "name": "SymconSafeSwitch",
-  "url": "",
-  "compatibility": { "version": "9.1" },
-  "version": "1.1",
-  "build": 2,
-  "date": 0
+    "id": "{B48394D1-9C3E-4C5A-A16D-7F280BD28911}",
+    "author": "SafeSwitch",
+    "name": "SymconSafeSwitch",
+    "url": "",
+    "compatibility": {
+        "version": "9.1"
+    },
+    "version": "1.2",
+    "build": 3,
+    "date": 0
 }

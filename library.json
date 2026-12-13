@@ -3,10 +3,8 @@
   "author": "SafeSwitch",
   "name": "SymconSafeSwitch",
   "url": "",
-  "compatibility": {
-    "version": "9.1"
-  },
-  "version": "1.0",
-  "build": 1,
+  "compatibility": { "version": "9.1" },
+  "version": "1.1",
+  "build": 2,
   "date": 0
 }

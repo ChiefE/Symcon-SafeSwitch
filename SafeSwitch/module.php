@@ -17,7 +17,6 @@ class SafeSwitch extends IPSModule
         $this->RegisterTimer('ReleaseTimer', 0, 'SAFESW_ExpireRelease($_IPS["TARGET"]);');
         $this->RegisterMessage(0, IPS_KERNELSTARTED);
     }
-
     public function ApplyChanges()
     {
         parent::ApplyChanges();
@@ -35,6 +34,7 @@ class SafeSwitch extends IPSModule
             $this->UnregisterReference($old);
         }
         $this->WriteAttributeInteger('SubscribedStatus', 0);
+        $this->UpdateUnlockVisibility();
         if (IPS_GetKernelRunlevel() != KR_READY) return;
         if (!$this->ValidConfiguration()) {
             $this->SetStatus(200);
@@ -47,7 +47,6 @@ class SafeSwitch extends IPSModule
         $this->SyncStatus();
         $this->SetStatus(102);
     }
-
     private function ValidConfiguration(): bool
     {
         $c = $this->ReadPropertyInteger('CommandID');
@@ -58,18 +57,28 @@ class SafeSwitch extends IPSModule
             && $this->ReadPropertyString('OnValue') !== $this->ReadPropertyString('OffValue')
             && $this->ReadPropertyString('OnValue') !== '' && $this->ReadPropertyString('OffValue') !== '';
     }
-
     private function LockEnabled(): bool
     {
         return $this->ReadPropertyBoolean('UseLock') && $this->ReadPropertyInteger('ReleaseSeconds') > 0
             && @$this->GetIDForIdent('Unlock') > 0;
     }
-
+    private function IsDeviceOn(): bool
+    {
+        return $this->ValidConfiguration() && GetValueString($this->ReadPropertyInteger('StatusID')) === $this->ReadPropertyString('OnValue');
+    }
+    private function UpdateUnlockVisibility()
+    {
+        $id = @$this->GetIDForIdent('Unlock');
+        if ($id <= 0) return;
+        $visible = $this->LockEnabled() && $this->IsDeviceOn();
+        if (!$visible) $this->ExpireRelease();
+        if (IPS_GetObject($id)['ObjectIsHidden'] !== !$visible) IPS_SetHidden($id, !$visible);
+    }
     public function RequestAction($Ident, $Value)
     {
         if (!$this->ValidConfiguration()) throw new Exception('SafeSwitch: Ungültige Konfiguration');
         if ($Ident === 'Unlock') {
-            if (!$Value || !$this->LockEnabled()) { $this->ExpireRelease(); return; }
+            if (!$Value || !$this->LockEnabled() || !$this->IsDeviceOn()) { $this->ExpireRelease(); return; }
             $seconds = min(3600, $this->ReadPropertyInteger('ReleaseSeconds'));
             $this->WriteAttributeString('ReleaseUntil', (string)(microtime(true) + $seconds));
             $this->SetValue('Unlock', true);
@@ -87,23 +96,21 @@ class SafeSwitch extends IPSModule
         $this->ExpireRelease();
         RequestAction($this->ReadPropertyInteger('CommandID'), $target);
     }
-
     public function ExpireRelease()
     {
         $this->SetTimerInterval('ReleaseTimer', 0);
         $this->WriteAttributeString('ReleaseUntil', '0');
         if (@$this->GetIDForIdent('Unlock') > 0) $this->SetValue('Unlock', false);
     }
-
     private function SyncStatus()
     {
-        $id = $this->ReadPropertyInteger('StatusID');
-        if (!IPS_VariableExists($id)) return;
-        $value = GetValueString($id);
-        if ($value === $this->ReadPropertyString('OnValue')) $this->SetValue('Switch', true);
-        elseif ($value === $this->ReadPropertyString('OffValue')) $this->SetValue('Switch', false);
+        if ($this->ValidConfiguration()) {
+            $value = GetValueString($this->ReadPropertyInteger('StatusID'));
+            if ($value === $this->ReadPropertyString('OnValue')) $this->SetValue('Switch', true);
+            elseif ($value === $this->ReadPropertyString('OffValue')) $this->SetValue('Switch', false);
+        }
+        $this->UpdateUnlockVisibility();
     }
-
     public function MessageSink($TimeStamp, $SenderID, $Message, $Data)
     {
         if ($Message == IPS_KERNELSTARTED) { $this->ApplyChanges(); return; }

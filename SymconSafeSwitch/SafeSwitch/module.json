@@ -1,0 +1,13 @@
+{
+  "id": "{7AEE32C8-22F4-4B77-89A0-8AEEB51D1091}",
+  "name": "SafeSwitch",
+  "type": 3,
+  "vendor": "",
+  "aliases": [
+    "SafeSwitch"
+  ],
+  "parentRequirements": [],
+  "childRequirements": [],
+  "implemented": [],
+  "prefix": "SAFESW"
+}
